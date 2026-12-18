@@ -267,23 +267,50 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
 /* ---------- stat lists: one component instead of every table ----------
    No sideways scrolling and nothing fixed: each row says its name and its
    main figure, then the rest in a small grid. */
-.glist{display:flex;flex-direction:column}
-.lrow{padding:13px 2px 14px;border-bottom:1px solid var(--hair)}
-.lrow:first-child{padding-top:2px}
-.lrow:last-child{border-bottom:0;padding-bottom:2px}
-.lh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.lt{font-family:var(--rounded);font-size:16.5px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-.lv{font-family:var(--rounded);font-size:20px;font-weight:760;letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lbar{height:5px;border-radius:99px;background:var(--fill);margin:9px 0 10px;overflow:hidden}
+/* ---- tables: a fixed first column and a body that slides under it ----
+   Both halves are transparent glass and every row has the same height, so the
+   two sides line up. The edge fades say which way there is more. */
+.gt{display:flex;--rh:58px;--hh:36px;--fade:0px;margin:0 -4px}
+.gt-fixed{flex:none;width:var(--fw,84px);position:relative;z-index:1;padding-left:4px}
+.gt-fixed::after{content:"";position:absolute;top:0;bottom:0;right:0;width:1px;
+  background:linear-gradient(180deg,transparent,var(--hair) 14%,var(--hair) 86%,transparent);opacity:0;transition:opacity .25s}
+.gt.sc .gt-fixed::after{opacity:1}
+.gt-fh,.gt-hr{height:var(--hh);display:flex;align-items:flex-end}
+.gt-fh{padding:0 8px 7px 4px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);font-weight:650;
+  border-bottom:1px solid var(--hair)}
+.gt-fl{height:var(--rh);display:flex;flex-direction:column;justify-content:center;padding:0 8px 0 4px;
+  border-bottom:1px solid var(--hair);min-width:0}
+.gt-fl:last-child,.gt-row:last-child{border-bottom:0}
+.gt-lt{font-family:var(--rounded);font-size:15.5px;font-weight:700;letter-spacing:-.015em;line-height:1.15;overflow-wrap:anywhere}
+.gt-sub{margin-top:3px;font-size:11px;font-weight:620;color:var(--text3);line-height:1.1}
+.gt-sub.now{color:var(--accent);display:flex;align-items:center;gap:5px}
+.gt-sub.now::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.gt-sub.warn{color:var(--warn)}
+.gt-scroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  --fl:0px;--fr:0px;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);
+          mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
+.gt-scroll::-webkit-scrollbar{display:none}
+.gt.sc .gt-scroll{--fl:26px}
+.gt.more .gt-scroll{--fr:26px}
+.gt-in{display:block}
+.gt-hr,.gt-row{display:grid;grid-template-columns:var(--cols)}
+.gt-hr{border-bottom:1px solid var(--hair)}
+.gt-h{padding:0 6px 7px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);font-weight:650;line-height:1.15}
+.gt-row{height:var(--rh);border-bottom:1px solid var(--hair);align-items:center}
+.gt-c{padding:0 6px;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.gt-v{font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gt-c.first .gt-v{font-family:var(--rounded);font-size:17px;font-weight:760;letter-spacing:-.025em}
+.gt-row.now .gt-c.first .gt-v{color:var(--accent)}
+.gt-v .unk{font-size:13px;font-weight:600}
+.gt-c.first .gt-v .unk{font-size:14px}
+.gt-c .lbar{display:block;width:100%;max-width:72px;height:4px;margin:7px 0 0}
+.lbar{border-radius:99px;background:var(--fill);overflow:hidden}
 .lbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));
   transform-origin:left;animation:lgrow .9s var(--ease) both}
 @keyframes lgrow{from{transform:scaleX(0)}}
-.lh + .lc{margin-top:9px}
-.lc{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;align-items:end}
-.lc .k{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);font-weight:650;line-height:1.2}
-.lc .v{display:block;margin-top:2px;font-size:14px;font-weight:620;font-variant-numeric:tabular-nums;white-space:nowrap}
-.lv .unk{font-size:15px;font-weight:600}
-.lrow.now .lbar i{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+@media (prefers-reduced-motion:reduce){.lbar i{animation:none}.gt-fixed::after{transition:none}}
 
 /* ---------- lists ---------- */
 .rowlist{display:flex;flex-direction:column}
@@ -605,13 +632,13 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Detalle</h2></div>
-        <div class="glist" id="tblMonths" role="list"></div>
+        <div id="tblMonths"></div>
         <p class="note" id="nMonthsTbl"></p>
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Por año</h2></div>
         <div class="chart" id="cYear"></div>
-        <div class="glist" id="tblYear" role="list"></div>
+        <div id="tblYear"></div>
       </div>
     </section>
 
@@ -667,12 +694,12 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Cuánto vale que repitan</h2></div>
-        <div class="glist" id="tblRepeat" role="list"></div>
+        <div id="tblRepeat"></div>
         <p class="note" id="nRepeat"></p>
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Cohortes recientes</h2></div>
-        <div class="glist" id="tblRet" role="list"></div>
+        <div id="tblRet"></div>
       </div>
     </section>
 
@@ -697,7 +724,7 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Ausencias y cambios</h2></div>
-        <div class="glist" id="tblCanc" role="list"></div>
+        <div id="tblCanc"></div>
         <p class="note warn" id="nCanc"></p>
       </div>
       <div class="card glass">
@@ -1456,22 +1483,52 @@ function renderResumen(){
     "El porcentaje de arriba es sobre los "+tot+", nunca sobre el total.";
 }
 
-/* One list for every table of the page. A row is {title, pill, big, bar, now,
-   cells:[[label,value],...]}: `bar` is 0..1 (or null), `big` is the figure
-   that matters, `cells` the rest. Everything is already escaped/HTML. */
-function glist(rows){
-  return rows.map(function(r){
-    var bar = (r.bar===null||r.bar===undefined||isNaN(r.bar)) ? "" :
-      '<div class="lbar"><i style="width:'+Math.max(2,Math.min(100,Math.round(r.bar*100)))+'%"></i></div>';
-    return '<div class="lrow'+(r.now?" now":"")+'" role="listitem">'+
-      '<div class="lh"><span class="lt">'+r.title+(r.pill?' <span class="pill '+(r.pillCls||"n")+'">'+r.pill+'</span>':"")+'</span>'+
-      '<span class="lv">'+r.big+'</span></div>'+bar+
-      '<div class="lc" style="--n:'+r.cells.length+'">'+r.cells.map(function(c){
-        return '<div><span class="k">'+c[0]+'</span><span class="v">'+c[1]+'</span></div>';
-      }).join("")+'</div></div>';
-  }).join("");
+/* One table for every table of the page: a fixed first column (the label) and
+   a body that scrolls sideways under it. Both halves are plain glass, with
+   rows of the same fixed height so they line up.
+     spec = { fw: label column width (px),
+              cols: [{h: header, w: min width (px)}, ...],
+              rows: [{label, sub, subCls, now, cells:[c, ...]}, ...] }
+   A cell `c` is already-escaped HTML, or {v: HTML, bar: 0..1 | null}. The
+   first cell of a row is the one that matters and is drawn bigger. */
+function gtable(spec){
+  var cols = spec.cols;
+  var tpl = cols.map(function(c){ return "minmax("+c.w+"px,1fr)"; }).join(" ");
+  var minw = cols.reduce(function(t,c){ return t+c.w; },0);
+  var fixed = '<div class="gt-fixed"><div class="gt-fh">'+(spec.corner||"")+'</div>'+
+    spec.rows.map(function(r){
+      return '<div class="gt-fl'+(r.now?" now":"")+'"><span class="gt-lt">'+r.label+'</span>'+
+        (r.sub?'<span class="gt-sub '+(r.subCls||"")+'">'+r.sub+'</span>':"")+'</div>';
+    }).join("")+'</div>';
+  var body = '<div class="gt-scroll"><div class="gt-in" style="--cols:'+tpl+';min-width:'+minw+'px">'+
+    '<div class="gt-hr">'+cols.map(function(c){ return '<div class="gt-h">'+c.h+'</div>'; }).join("")+'</div>'+
+    spec.rows.map(function(r){
+      return '<div class="gt-row'+(r.now?" now":"")+'">'+r.cells.map(function(c,i){
+        var v = (c&&typeof c==="object") ? c.v : c;
+        var bar = (c&&typeof c==="object"&&c.bar!==null&&c.bar!==undefined&&!isNaN(c.bar))
+          ? '<span class="lbar"><i style="width:'+Math.max(3,Math.min(100,Math.round(c.bar*100)))+'%"></i></span>' : "";
+        return '<div class="gt-c'+(i===0?" first":"")+'"><span class="gt-v">'+v+'</span>'+bar+'</div>';
+      }).join("")+'</div>';
+    }).join("")+'</div></div>';
+  return '<div class="gt" style="--fw:'+spec.fw+'px" role="table">'+fixed+body+'</div>';
 }
+/* Marks which edges still have something hidden behind them, so the fade at
+   that edge says "slide me". Needs the table on screen to measure it. */
+function gtSyncOne(g){
+  var s = g.querySelector(".gt-scroll"); if(!s||!s.clientWidth) return;
+  g.classList.toggle("sc", s.scrollLeft>2);
+  g.classList.toggle("more", s.scrollLeft+s.clientWidth < s.scrollWidth-2);
+}
+function gtSync(){ Array.prototype.forEach.call(document.querySelectorAll(".gt"),gtSyncOne); }
+document.addEventListener("scroll",function(e){
+  var t = e.target;
+  if(t && t.classList && t.classList.contains("gt-scroll")) gtSyncOne(t.parentNode);
+},true);
 function shareOf(v,max){ return (v===null||!max) ? null : v/max; }
+/* The five columns of a month or a year, so both tables read the same. */
+function moneyCols(){
+  return [{h:"Ingresos",w:88},{h:"Masajes",w:70},{h:"Horas",w:60},{h:"EUR/h",w:78},{h:"Propinas",w:92}];
+}
 
 /* -------- totales, año y euro/hora: ahora en la pestaña Meses -------- */
 function renderTotals(){
@@ -1535,13 +1592,14 @@ function renderTotals(){
   }),{h:180,fmt:function(v){ return eur0.format(v); },label:"Ingresos por año"});
 
   var yMax = Math.max.apply(null, Y.map(function(r){ return num(r.income)||0; }));
-  $("tblYear").innerHTML = glist(Y.slice().reverse().map(function(r){
-    var yr = d(r.year).getFullYear();
-    return { title:String(yr), pill:(yr===anioNow?"en curso":""), now:(yr===anioNow),
-      big:eur0.format(num(r.income)), bar:shareOf(num(r.income),yMax),
-      cells:[["Masajes",String(r.massages)],["Horas",nf1.format(num(r.hours))],["EUR/h",money2(num(r.rate_per_hour))],
-             ["Propinas",money2(num(r.tips),"Antes del 05/09/2022 la propina iba dentro del importe")]] };
-  }));
+  $("tblYear").innerHTML = gtable({ fw:74, corner:"Año", cols:moneyCols(),
+    rows:Y.slice().reverse().map(function(r){
+      var yr = d(r.year).getFullYear();
+      return { label:String(yr), sub:(yr===anioNow?"en curso":""), subCls:"now", now:(yr===anioNow),
+        cells:[{v:eur0.format(num(r.income)),bar:shareOf(num(r.income),yMax)},
+               String(r.massages), nf1.format(num(r.hours)), money2(num(r.rate_per_hour)),
+               money2(num(r.tips),"Antes del 05/09/2022 la propina iba dentro del importe")] };
+    }) });
 }
 
 /* ------------------------------ meses ------------------------------ */
@@ -1571,19 +1629,26 @@ function renderMonths(){
 
   var mMax = Math.max.apply(null, shown.map(function(r){ return num(r.income)||0; }));
   var mesNow = isoHoy.slice(0,7)+"-01", semNow = isoLocal(addDays(new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()),-((hoy.getDay()+6)%7)));
-  $("tblMonths").innerHTML = glist(shown.slice().reverse().map(function(r){
-    if(grain!=="month") return { title:"Semana del "+fullDate(r.week), pill:(r.week===semNow?"en curso":""), now:(r.week===semNow),
-      big:eur0.format(num(r.income)), bar:shareOf(num(r.income),mMax),
-      cells:[["Masajes",String(r.massages)],["Horas",nf1.format(num(r.hours)||0)]] };
-    var pre = r.month < FRONT_TIP;
-    return { title:mLabel(r.month), pill:(r.month===mesNow?"en curso":""), now:(r.month===mesNow),
-      big:eur0.format(num(r.income)), bar:shareOf(num(r.income),mMax),
-      cells:[["Masajes",String(r.massages)],["Horas",nf1.format(num(r.hours)||0)],["EUR/h",money2(num(r.rate_per_hour))],
-             ["Propinas",money2(num(r.tips), pre?"Antes del 05/09/2022 la propina iba dentro del importe":"Ninguna propina anotada ese mes")]] };
-  }));
+  $("tblMonths").innerHTML = grain==="month"
+    ? gtable({ fw:76, corner:"Mes", cols:moneyCols(),
+        rows:shown.slice().reverse().map(function(r){
+          var pre = r.month < FRONT_TIP;
+          return { label:mLabel(r.month), sub:(r.month===mesNow?"en curso":""), subCls:"now", now:(r.month===mesNow),
+            cells:[{v:eur0.format(num(r.income)),bar:shareOf(num(r.income),mMax)},
+                   String(r.massages), nf1.format(num(r.hours)||0), money2(num(r.rate_per_hour)),
+                   money2(num(r.tips), pre?"Antes del 05/09/2022 la propina iba dentro del importe":"Ninguna propina anotada ese mes")] };
+        }) })
+    : gtable({ fw:76, corner:"Semana", cols:moneyCols().slice(0,3),
+        rows:shown.slice().reverse().map(function(r){
+          return { label:dLabel(r.week), sub:(r.week===semNow?"en curso":String(d(r.week).getFullYear())),
+            subCls:(r.week===semNow?"now":""), now:(r.week===semNow),
+            cells:[{v:eur0.format(num(r.income)),bar:shareOf(num(r.income),mMax)},
+                   String(r.massages), nf1.format(num(r.hours)||0)] };
+        }) });
   $("nMonthsTbl").innerHTML =
     'En la columna de propinas, "sin datos" no es cero: antes de septiembre de 2022 la propina iba sumada dentro '+
     'del importe y no hay forma de separarla. El EUR/hora de esos meses está ligeramente inflado por eso.';
+  gtSync();
 }
 
 /* ---------------------------- clientes ----------------------------- */
@@ -1685,24 +1750,26 @@ function renderRetention(){
   /* Sin la guarda, una base sin ingresos daría "NaN %". Hoy no puede pasar,
      pero un NaN en pantalla es de las cosas que hacen dudar de todo lo demás. */
   function pctC(v){ return totalC>0 ? nf1.format(100*(v||0)/totalC)+" %" : unk(); }
-  $("tblRepeat").innerHTML = glist([
-    { title:"Vinieron una vez", big:money0s(sU), bar:totalC>0?(sU||0)/totalC:null,
-      cells:[["Clientes",String(unaVez.length)],["% del total",pctC(sU)],["Media",money0s(aU)]] },
-    { title:"Repitieron", big:money0s(sM), bar:totalC>0?(sM||0)/totalC:null,
-      cells:[["Clientes",String(repiten.length)],["% del total",pctC(sM)],["Media",money0s(aM)]] }
-  ]);
+  $("tblRepeat").innerHTML = gtable({ fw:92, corner:"Grupo",
+    cols:[{h:"Ingresos",w:94},{h:"Clientes",w:64},{h:"% del total",w:68},{h:"Media",w:78}],
+    rows:[
+      { label:"Vinieron una vez", cells:[{v:money0s(sU),bar:totalC>0?(sU||0)/totalC:null}, String(unaVez.length), pctC(sU), money0s(aU)] },
+      { label:"Repitieron", cells:[{v:money0s(sM),bar:totalC>0?(sM||0)/totalC:null}, String(repiten.length), pctC(sM), money0s(aM)] }
+    ] });
   $("nRepeat").innerHTML =
     (aU&&aM? "Un cliente que repite vale <strong>"+nf1.format(aM/aU)+" veces más</strong>. ":"")+
     "Por eso la ventana entre el día 25 y el 60 es donde hay algo que hacer.";
 
-  $("tblRet").innerHTML = glist(R.slice(-18).reverse().map(function(r){
-    var p = num(r.pct);
-    return { title:mLabel(r.cohort), pill:(r.immature?"a tiempo":""), pillCls:"w",
-      big:(r.immature? unk("Cohorte con menos de 60 días: todavía puede cambiar") : nf1.format(p)+" %"),
-      bar:(r.immature||p===null)?null:p/100,
-      cells:[["Nuevos",String(r.new_clients)],["Repitieron",String(r.returned_in_60d)],
-             ["Media 6m",(num(r.pct_6m_avg)===null?unk():nf1.format(num(r.pct_6m_avg))+" %")]] };
-  }));
+  $("tblRet").innerHTML = gtable({ fw:84, corner:"Cohorte",
+    cols:[{h:"% que repitió",w:108},{h:"Nuevos",w:72},{h:"Repitieron",w:84},{h:"Media 6m",w:84}],
+    rows:R.slice(-18).reverse().map(function(r){
+      var p = num(r.pct);
+      return { label:mLabel(r.cohort), sub:(r.immature?"a tiempo":""), subCls:"warn",
+        cells:[{v:(r.immature? unk("Cohorte con menos de 60 días: todavía puede cambiar") : nf1.format(p)+" %"),
+                bar:(r.immature||p===null)?null:p/100},
+               String(r.new_clients), String(r.returned_in_60d),
+               (num(r.pct_6m_avg)===null?unk():nf1.format(num(r.pct_6m_avg))+" %")] };
+    }) });
 }
 function money0s(v){ return v===null? unk() : eur0.format(v); }
 
@@ -1752,15 +1819,17 @@ function renderAvisos(){
 
   var K = D.cancel;
   $("tblCanc").innerHTML = K.length
-    ? glist(K.slice().reverse().map(function(r){
-        /* charged_anyway is NULL when the month has no absence fee at all.
-           Every row here has amount NOT NULL, so that is a known zero
-           ("nothing was charged"), not an unknown: show 0, not "sin datos". */
-        var n = (parseInt(r.cancelled,10)||0)+(parseInt(r.missed,10)||0)+(parseInt(r.rescheduled,10)||0);
-        return { title:mLabel(r.month), big:n+(n===1?" cita":" citas"),
-          cells:[["Canceladas",String(r.cancelled)],["No vino",String(r.missed)],["Movidas",String(r.rescheduled)],
-                 ["Cobrado igual",eur2.format(num(r.charged_anyway)||0)]] };
-      }))
+    ? gtable({ fw:84, corner:"Mes",
+        cols:[{h:"Citas",w:70},{h:"Canceladas",w:90},{h:"No vino",w:76},{h:"Movidas",w:76},{h:"Cobrado igual",w:94}],
+        rows:K.slice().reverse().map(function(r){
+          /* charged_anyway is NULL when the month has no absence fee at all.
+             Every row here has amount NOT NULL, so that is a known zero
+             ("nothing was charged"), not an unknown: show 0, not "sin datos". */
+          var n = (parseInt(r.cancelled,10)||0)+(parseInt(r.missed,10)||0)+(parseInt(r.rescheduled,10)||0);
+          return { label:mLabel(r.month),
+            cells:[String(n), String(r.cancelled), String(r.missed), String(r.rescheduled),
+                   eur2.format(num(r.charged_anyway)||0)] };
+        }) })
     : '<p class="empty">Nada registrado.</p>';
   /* Split at the month of the first voice-flow entry. Before it, only
      'no vino' was written down (it came from the sheet); the voice flow
@@ -1937,7 +2006,7 @@ function enterView(name){
   if(name==="resumen"){ drawPace(); drawDonut(); scrollCalendar(); }
   if(name==="meses") drawSpark();
   if(name==="repeticion") drawRing();
-  placeThumbs();
+  placeThumbs(); gtSync();
 }
 function go(name){
   var idx = TABS.indexOf(name); if(idx<0) return;
@@ -1993,7 +2062,7 @@ window.addEventListener("resize",function(){
     Array.prototype.forEach.call(sec.querySelectorAll(".chart"),function(el){ if(el._draw) el._draw(false); });
     if(curTab==="meses") drawSpark();
     if(curTab==="resumen") scrollCalendar();
-    placeThumbs();
+    placeThumbs(); gtSync();
   },150);
 });
 
@@ -2025,6 +2094,7 @@ $("theme").addEventListener("click",function(){
 function renderAll(){
   CN = null;
   renderResumen(); renderMonths(); renderTotals(); renderClients(); renderRetention(); renderAvisos();
+  gtSync();
 }
 var busy = false;
 function loadAndRender(first){
