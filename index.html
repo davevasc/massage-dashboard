@@ -2,7 +2,7 @@
 <!--
   massage-experience · dashboard (Fase 4, rediseño estilo iPhone)
 
-  Lee las 16 vistas EN VIVO de Supabase. No guarda ningún dato: todo se
+  Lee las 17 vistas EN VIVO de Supabase. No guarda ningún dato: todo se
   recalcula en cada carga desde las vistas, que son la única definición de
   cada métrica (regla 3: no se almacena nada calculado).
 
@@ -264,16 +264,26 @@ input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
 .herorow{display:flex;align-items:center;gap:18px}
 .herorow .txt{flex:1;min-width:0}
 
-/* ---------- tables ---------- */
-.scroller{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px;scrollbar-width:none}
-.scroller::-webkit-scrollbar{display:none}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--hair);white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
-.scroller.wide th:first-child,.scroller.wide td:first-child{position:sticky;left:0;background:var(--sticky);z-index:1;box-shadow:6px 0 8px -6px rgba(0,0,0,.35)}
-tr:last-child td{border-bottom:0}
-th{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;font-weight:650;background:transparent}
-td:first-child{font-weight:600}
+/* ---------- stat lists: one component instead of every table ----------
+   No sideways scrolling and nothing fixed: each row says its name and its
+   main figure, then the rest in a small grid. */
+.glist{display:flex;flex-direction:column}
+.lrow{padding:13px 2px 14px;border-bottom:1px solid var(--hair)}
+.lrow:first-child{padding-top:2px}
+.lrow:last-child{border-bottom:0;padding-bottom:2px}
+.lh{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.lt{font-family:var(--rounded);font-size:16.5px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.lv{font-family:var(--rounded);font-size:20px;font-weight:760;letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lbar{height:5px;border-radius:99px;background:var(--fill);margin:9px 0 10px;overflow:hidden}
+.lbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));
+  transform-origin:left;animation:lgrow .9s var(--ease) both}
+@keyframes lgrow{from{transform:scaleX(0)}}
+.lh + .lc{margin-top:9px}
+.lc{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;align-items:end}
+.lc .k{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);font-weight:650;line-height:1.2}
+.lc .v{display:block;margin-top:2px;font-size:14px;font-weight:620;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lv .unk{font-size:15px;font-weight:600}
+.lrow.now .lbar i{background:linear-gradient(90deg,var(--accent2),var(--accent))}
 
 /* ---------- lists ---------- */
 .rowlist{display:flex;flex-direction:column}
@@ -428,6 +438,11 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
 .sess .tag{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--fill2);color:var(--text2)}
 .sess .tag.w{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
 .sess .tag.b{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
+.sess .tag.a{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.sess.resv{background:color-mix(in srgb,var(--accent) 7%,transparent);outline:1.5px dashed color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:-1.5px}
+.pill.n{background:var(--accent-soft);color:var(--accent)}
+#calMore{margin-top:14px}
+#calMore .calweek{position:static;width:auto;max-width:none;margin:0 0 4px}
 
 /* ---------- 30-day chart ---------- */
 .bar.zero{fill:var(--text3);opacity:.7}
@@ -506,7 +521,7 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
     <div id="loading" aria-live="polite">
       <div class="skel glass"><i class="s"></i><i class="big"></i><i></i><i class="s"></i></div>
       <div class="skel glass"><i class="s"></i><i></i><i></i></div>
-      <div class="center">Cargando las 16 vistas...</div>
+      <div class="center">Cargando las 17 vistas...</div>
     </div>
     <div id="loadErr" class="center hidden"></div>
     <div id="views" class="hidden">
@@ -534,6 +549,7 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
       <div class="card glass">
         <div class="cardhead"><h2 id="calTitle">Estas dos semanas</h2></div>
         <div class="calscroll" id="calScroll"><div class="cal" id="cal"></div></div>
+        <div class="rowlist hidden" id="calMore"></div>
         <p class="note" id="nCal"></p>
       </div>
       <div class="card glass">
@@ -589,13 +605,13 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Detalle</h2></div>
-        <div class="scroller"><table id="tblMonths"></table></div>
+        <div class="glist" id="tblMonths" role="list"></div>
         <p class="note" id="nMonthsTbl"></p>
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Por año</h2></div>
         <div class="chart" id="cYear"></div>
-        <div class="scroller"><table id="tblYear"></table></div>
+        <div class="glist" id="tblYear" role="list"></div>
       </div>
     </section>
 
@@ -651,12 +667,12 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Cuánto vale que repitan</h2></div>
-        <div class="scroller"><table id="tblRepeat"></table></div>
+        <div class="glist" id="tblRepeat" role="list"></div>
         <p class="note" id="nRepeat"></p>
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Cohortes recientes</h2></div>
-        <div class="scroller"><table id="tblRet"></table></div>
+        <div class="glist" id="tblRet" role="list"></div>
       </div>
     </section>
 
@@ -681,7 +697,7 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Ausencias y cambios</h2></div>
-        <div class="scroller"><table id="tblCanc"></table></div>
+        <div class="glist" id="tblCanc" role="list"></div>
         <p class="note warn" id="nCanc"></p>
       </div>
       <div class="card glass">
@@ -865,7 +881,7 @@ function loadAll(){
   hoy = new Date(); isoHoy = isoLocal(hoy);                /* recomputed on every refresh */
   var tdy = new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
   var desdeSemana = isoLocal(addDays(tdy, -((tdy.getDay()+6)%7) - 7));   /* Monday of last week */
-  /* Las 16 vistas. v_income y v_daily se piden acotadas porque son las
+  /* Las 17 vistas. v_income y v_daily se piden acotadas porque son las
      únicas grandes y aquí solo hace falta el tramo reciente; el resto
      entera. La paginación de arriba cubre el día que alguna crezca. */
   var jobs = [
@@ -886,6 +902,7 @@ function loadAll(){
     ["referrers",sbSelect("v_referrers",{})],
     ["unpaid",   sbSelect("v_unpaid",   {})],
     ["unresolved",sbSelect("v_unresolved",{})],
+    ["upcoming", sbSelect("v_upcoming",{order:"date.asc,start_time.asc"})],
     ["untyped",  sbSelect("v_untyped_sessions",{order:"date.desc"})],
     ["cancel",   sbSelect("v_cancellations",{order:"month.asc"})],
     /* Cuantas propinas se conocen. Hace falta la cuenta, no la suma: la
@@ -1322,19 +1339,21 @@ function renderDaily(){
 
 /* -------------- calendario: la semana pasada y la actual -------------- */
 function sessChip(r){
-  var pend = !!r._pend;
+  var pend = !!r._pend, up = !!r._up;
   var name = pend ? r.name : clientName(r.client_code);
   var ty = r.massage_type==="sports" ? "sports" : (r.massage_type==="relaxing" ? "relaxing" : "");
   var tyTxt = ty==="sports" ? "Deportivo" : (ty==="relaxing" ? "Relajante" : null);
   var time = r.start_time ? String(r.start_time).slice(0,5) : null;
   var happened = r.happened===true || r.happened==="true";
-  var s2 = (time||"hora sin datos") + (pend ? " &middot; "+nf1.format(num(r.hours))+" h" : (tyTxt ? " &middot; "+tyTxt : (happened ? " &middot; tipo sin datos" : "")));
+  var s2 = (time||"hora sin datos") + (up ? " &middot; "+nf1.format(num(r.hours))+" h"
+         : pend ? " &middot; "+nf1.format(num(r.hours))+" h"
+         : (tyTxt ? " &middot; "+tyTxt : (happened ? " &middot; tipo sin datos" : "")));
   var tags = { gifted:["regalada","w"], unpaid:["sin pagar","b"], missed:["no vino","b"], cancelled:["cancelada",""], rescheduled:["movida",""] };
-  var tag = pend ? ["pendiente","w"] : tags[r.status];
+  var tag = up ? ["reservada","a"] : pend ? ["por cobrar","w"] : tags[r.status];
   var tot = num(r.total);
   var s3 = '<div class="s3">'+(tag?'<span class="tag '+tag[1]+'">'+tag[0]+'</span>':'<span></span>')+
            (pend ? "" : (tot===null||(tot===0&&!happened) ? "" : '<b>'+eurS(tot)+'</b>'))+'</div>';
-  return '<button class="sess'+(ty?" t-"+ty:"")+'" data-client="'+r.client_code+'"><div class="s1"><em>#'+r.client_code+'</em>'+esc(name)+'</div>'+
+  return '<button class="sess'+(ty?" t-"+ty:"")+(up?" resv":"")+'" data-client="'+r.client_code+'"><div class="s1"><em>#'+r.client_code+'</em>'+esc(name)+'</div>'+
          '<div class="s2">'+s2+'</div>'+s3+'</button>';
 }
 function weekRange(a,b){
@@ -1343,31 +1362,63 @@ function weekRange(a,b){
 }
 function renderCalendar(){
   var today = new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
-  var mon = addDays(today,-((today.getDay()+6)%7)), prevMon = addDays(mon,-7);
-  var by = {};
+  var mon = addDays(today,-((today.getDay()+6)%7)), prevMon = addDays(mon,-7), sun = addDays(mon,6);
+  var todayIso = isoLocal(today), sunIso = isoLocal(sun), nowMin = hoy.getHours()*60+hoy.getMinutes();
+  var by = {}, later = [];
   D.income.forEach(function(r){ (by[r.date] = by[r.date]||[]).push(r); });
+  /* Past appointments nobody closed: "por cobrar". */
   D.unresolved.forEach(function(r){
     if(r.date>=isoLocal(prevMon)) (by[r.date] = by[r.date]||[]).push({_pend:true,client_code:r.client_code,name:r.name,date:r.date,start_time:r.start_time,hours:r.hours});
+  });
+  /* Booked from today on. One that already ended today and is still open is
+     "por cobrar" too; the clock decides, the view only lists. */
+  D.upcoming.forEach(function(r){
+    var st = r.start_time ? String(r.start_time).split(":") : null;
+    /* The view's current_date is the server's (UTC): for an hour after Madrid midnight it still lists yesterday. */
+    var due = r.date<todayIso || r.date===todayIso && st && (parseInt(st[0],10)*60+parseInt(st[1],10)+Math.round((num(r.hours)||0)*60) <= nowMin);
+    var chip = {_pend:true,_up:!due,client_code:r.client_code,name:r.name,date:r.date,start_time:r.start_time,hours:r.hours,massage_type:r.massage_type};
+    if(r.date>sunIso) later.push(chip); else (by[r.date] = by[r.date]||[]).push(chip);
   });
   Object.keys(by).forEach(function(k){
     by[k].sort(function(a,b){ return String(a.start_time||"99:99").localeCompare(String(b.start_time||"99:99")); });
   });
-  var todayIso = isoLocal(today), html = "";
+  var html = "";
   [[prevMon,"Semana pasada"],[mon,"Esta semana"]].forEach(function(w){
-    var start = w[0], cells = "", n = 0, eur = 0;
+    var start = w[0], cells = "", n = 0, eur = 0, booked = 0;
     for(var i=0;i<7;i++){
       var x = addDays(start,i), iso = isoLocal(x), list = by[iso]||[];
-      list.forEach(function(r){ if(!r._pend){ eur += num(r.total)||0; if(r.happened===true||r.happened==="true") n++; } });
-      cells += '<div class="day'+(iso===todayIso?" today":"")+(iso>todayIso?" future":"")+'">'+
+      list.forEach(function(r){
+        if(r._up) booked++;
+        else if(!r._pend){ eur += num(r.total)||0; if(r.happened===true||r.happened==="true") n++; }
+      });
+      cells += '<div class="day'+(iso===todayIso?" today":"")+(iso>todayIso&&!list.length?" future":"")+'">'+
         '<div class="dh"><span class="dw">'+WDS[x.getDay()]+'</span><span class="dn">'+x.getDate()+'</span></div>'+
         (list.length ? list.map(sessChip).join("") : '<div class="none">'+(iso>todayIso?"":"—")+'</div>')+'</div>';
     }
     html += '<div class="calweek"><span class="w">'+w[1]+' &middot; '+weekRange(start,addDays(start,6))+'</span>'+
-            '<span class="t">'+n+(n===1?" masaje":" masajes")+' &middot; '+eurS(eur)+'</span></div>'+cells;
+            '<span class="t">'+n+(n===1?" masaje":" masajes")+' &middot; '+eurS(eur)+
+            (booked?' &middot; '+booked+(booked===1?" reservada":" reservadas"):"")+'</span></div>'+cells;
   });
   $("cal").innerHTML = html;
-  $("nCal").textContent = "En el móvil en vertical, desliza hacia los lados para ver los siete días. Toca una sesión para ver la ficha del cliente. "+
-    "Solo salen las sesiones ya cobradas o pendientes de cobrar: las citas futuras no están en ninguna vista.";
+
+  /* Booked after this Sunday: the calendar only reaches that far. */
+  var more = $("calMore");
+  if(later.length){
+    var shown = later.slice(0,6);
+    more.innerHTML = '<div class="calweek"><span class="w">Más adelante</span><span class="t">'+later.length+
+      (later.length===1?" cita reservada":" citas reservadas")+'</span></div>'+
+      shown.map(function(r){
+        var x = d(r.date), ty = r.massage_type==="sports"?"Deportivo":(r.massage_type==="relaxing"?"Relajante":null);
+        return '<button class="row" data-client="'+r.client_code+'">'+avatar(r.client_code,r.name)+'<div class="body"><div class="nm">'+esc(r.name)+
+          '</div><div class="meta">'+WDS[x.getDay()]+" "+dLabel(r.date)+" &middot; "+(r.start_time?String(r.start_time).slice(0,5):"hora sin datos")+
+          " &middot; "+nf1.format(num(r.hours))+" h"+(ty?" &middot; "+ty:"")+'</div></div>'+CHEV+'</button>';
+      }).join("")+
+      (later.length>shown.length?'<p class="note">y '+(later.length-shown.length)+' más</p>':"");
+    more.classList.remove("hidden");
+  } else { more.innerHTML = ""; more.classList.add("hidden"); }
+
+  $("nCal").textContent = "En el móvil en vertical, desliza hacia los lados para ver los siete días. Toca una cita para ver la ficha del cliente. "+
+    "El borde discontinuo es una cita reservada: no cuenta en ningún total. «Por cobrar» es una cita que ya pasó y nadie ha cerrado.";
 }
 function scrollCalendar(){
   var sc = $("calScroll"), t = document.querySelector("#cal .day.today"); if(!sc||!t||!sc.clientWidth) return;
@@ -1404,6 +1455,23 @@ function renderResumen(){
     " son <strong>desconocidos, no sin tipo</strong>: la primera sesión clasificada es del 5 de diciembre de 2025. "+
     "El porcentaje de arriba es sobre los "+tot+", nunca sobre el total.";
 }
+
+/* One list for every table of the page. A row is {title, pill, big, bar, now,
+   cells:[[label,value],...]}: `bar` is 0..1 (or null), `big` is the figure
+   that matters, `cells` the rest. Everything is already escaped/HTML. */
+function glist(rows){
+  return rows.map(function(r){
+    var bar = (r.bar===null||r.bar===undefined||isNaN(r.bar)) ? "" :
+      '<div class="lbar"><i style="width:'+Math.max(2,Math.min(100,Math.round(r.bar*100)))+'%"></i></div>';
+    return '<div class="lrow'+(r.now?" now":"")+'" role="listitem">'+
+      '<div class="lh"><span class="lt">'+r.title+(r.pill?' <span class="pill '+(r.pillCls||"n")+'">'+r.pill+'</span>':"")+'</span>'+
+      '<span class="lv">'+r.big+'</span></div>'+bar+
+      '<div class="lc" style="--n:'+r.cells.length+'">'+r.cells.map(function(c){
+        return '<div><span class="k">'+c[0]+'</span><span class="v">'+c[1]+'</span></div>';
+      }).join("")+'</div></div>';
+  }).join("");
+}
+function shareOf(v,max){ return (v===null||!max) ? null : v/max; }
 
 /* -------- totales, año y euro/hora: ahora en la pestaña Meses -------- */
 function renderTotals(){
@@ -1466,13 +1534,14 @@ function renderTotals(){
         (num(r.rate_per_hour)===null?"sin datos":eur2.format(num(r.rate_per_hour)))+"</span>" };
   }),{h:180,fmt:function(v){ return eur0.format(v); },label:"Ingresos por año"});
 
-  var th = '<tr><th>Año</th><th>Ingresos</th><th>Masajes</th><th>Horas</th><th>EUR/h</th><th>Propinas</th></tr>';
-  var tb = Y.slice().reverse().map(function(r){
-    return '<tr><td>'+d(r.year).getFullYear()+'</td><td>'+eur0.format(num(r.income))+'</td><td>'+r.massages+
-      '</td><td>'+nf1.format(num(r.hours))+'</td><td>'+money2(num(r.rate_per_hour))+'</td><td>'+
-      money2(num(r.tips),"Antes del 05/09/2022 la propina iba dentro del importe")+'</td></tr>';
-  }).join("");
-  $("tblYear").innerHTML = th+tb;
+  var yMax = Math.max.apply(null, Y.map(function(r){ return num(r.income)||0; }));
+  $("tblYear").innerHTML = glist(Y.slice().reverse().map(function(r){
+    var yr = d(r.year).getFullYear();
+    return { title:String(yr), pill:(yr===anioNow?"en curso":""), now:(yr===anioNow),
+      big:eur0.format(num(r.income)), bar:shareOf(num(r.income),yMax),
+      cells:[["Masajes",String(r.massages)],["Horas",nf1.format(num(r.hours))],["EUR/h",money2(num(r.rate_per_hour))],
+             ["Propinas",money2(num(r.tips),"Antes del 05/09/2022 la propina iba dentro del importe")]] };
+  }));
 }
 
 /* ------------------------------ meses ------------------------------ */
@@ -1500,19 +1569,18 @@ function renderMonths(){
     (grain==="month" && shown.some(function(r){return r._gap;})
       ? " Los meses en claro no tuvieron ninguna sesión." : "");
 
-  var th = grain==="month"
-    ? '<tr><th>Mes</th><th>Ingresos</th><th>Masajes</th><th>Horas</th><th>EUR/h</th><th>Propinas</th></tr>'
-    : '<tr><th>Semana</th><th>Ingresos</th><th>Masajes</th><th>Horas</th></tr>';
-  var tb = shown.slice().reverse().map(function(r){
-    if(grain!=="month") return '<tr><td>'+fullDate(r.week)+'</td><td>'+eur0.format(num(r.income))+
-      '</td><td>'+r.massages+'</td><td>'+nf1.format(num(r.hours))+'</td></tr>';
+  var mMax = Math.max.apply(null, shown.map(function(r){ return num(r.income)||0; }));
+  var mesNow = isoHoy.slice(0,7)+"-01", semNow = isoLocal(addDays(new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()),-((hoy.getDay()+6)%7)));
+  $("tblMonths").innerHTML = glist(shown.slice().reverse().map(function(r){
+    if(grain!=="month") return { title:"Semana del "+fullDate(r.week), pill:(r.week===semNow?"en curso":""), now:(r.week===semNow),
+      big:eur0.format(num(r.income)), bar:shareOf(num(r.income),mMax),
+      cells:[["Masajes",String(r.massages)],["Horas",nf1.format(num(r.hours)||0)]] };
     var pre = r.month < FRONT_TIP;
-    return '<tr><td>'+mLabel(r.month)+'</td><td>'+eur0.format(num(r.income))+'</td><td>'+r.massages+
-      '</td><td>'+nf1.format(num(r.hours)||0)+'</td><td>'+money2(num(r.rate_per_hour))+'</td><td>'+
-      money2(num(r.tips), pre?"Antes del 05/09/2022 la propina iba dentro del importe":"Ninguna propina anotada ese mes")+
-      '</td></tr>';
-  }).join("");
-  $("tblMonths").innerHTML = th+tb;
+    return { title:mLabel(r.month), pill:(r.month===mesNow?"en curso":""), now:(r.month===mesNow),
+      big:eur0.format(num(r.income)), bar:shareOf(num(r.income),mMax),
+      cells:[["Masajes",String(r.massages)],["Horas",nf1.format(num(r.hours)||0)],["EUR/h",money2(num(r.rate_per_hour))],
+             ["Propinas",money2(num(r.tips), pre?"Antes del 05/09/2022 la propina iba dentro del importe":"Ninguna propina anotada ese mes")]] };
+  }));
   $("nMonthsTbl").innerHTML =
     'En la columna de propinas, "sin datos" no es cero: antes de septiembre de 2022 la propina iba sumada dentro '+
     'del importe y no hay forma de separarla. El EUR/hora de esos meses está ligeramente inflado por eso.';
@@ -1617,23 +1685,24 @@ function renderRetention(){
   /* Sin la guarda, una base sin ingresos daría "NaN %". Hoy no puede pasar,
      pero un NaN en pantalla es de las cosas que hacen dudar de todo lo demás. */
   function pctC(v){ return totalC>0 ? nf1.format(100*(v||0)/totalC)+" %" : unk(); }
-  $("tblRepeat").innerHTML =
-    '<tr><th>Grupo</th><th>Clientes</th><th>Ingresos</th><th>% del total</th><th>Media</th></tr>'+
-    '<tr><td>Vinieron una vez</td><td>'+unaVez.length+'</td><td>'+money0s(sU)+'</td><td>'+
-      pctC(sU)+'</td><td>'+money0s(aU)+'</td></tr>'+
-    '<tr><td>Repitieron</td><td>'+repiten.length+'</td><td>'+money0s(sM)+'</td><td>'+
-      pctC(sM)+'</td><td>'+money0s(aM)+'</td></tr>';
+  $("tblRepeat").innerHTML = glist([
+    { title:"Vinieron una vez", big:money0s(sU), bar:totalC>0?(sU||0)/totalC:null,
+      cells:[["Clientes",String(unaVez.length)],["% del total",pctC(sU)],["Media",money0s(aU)]] },
+    { title:"Repitieron", big:money0s(sM), bar:totalC>0?(sM||0)/totalC:null,
+      cells:[["Clientes",String(repiten.length)],["% del total",pctC(sM)],["Media",money0s(aM)]] }
+  ]);
   $("nRepeat").innerHTML =
     (aU&&aM? "Un cliente que repite vale <strong>"+nf1.format(aM/aU)+" veces más</strong>. ":"")+
     "Por eso la ventana entre el día 25 y el 60 es donde hay algo que hacer.";
 
-  var th = '<tr><th>Cohorte</th><th>Nuevos</th><th>Repitieron</th><th>%</th><th>Media 6m</th></tr>';
-  $("tblRet").innerHTML = th + R.slice(-18).reverse().map(function(r){
-    return '<tr><td>'+mLabel(r.cohort)+(r.immature?' <span class="pill w">a tiempo</span>':'')+'</td><td>'+
-      r.new_clients+'</td><td>'+r.returned_in_60d+'</td><td>'+
-      (r.immature? unk("Cohorte con menos de 60 días: todavía puede cambiar") : nf1.format(num(r.pct))+" %")+'</td><td>'+
-      (num(r.pct_6m_avg)===null?unk():nf1.format(num(r.pct_6m_avg))+" %")+'</td></tr>';
-  }).join("");
+  $("tblRet").innerHTML = glist(R.slice(-18).reverse().map(function(r){
+    var p = num(r.pct);
+    return { title:mLabel(r.cohort), pill:(r.immature?"a tiempo":""), pillCls:"w",
+      big:(r.immature? unk("Cohorte con menos de 60 días: todavía puede cambiar") : nf1.format(p)+" %"),
+      bar:(r.immature||p===null)?null:p/100,
+      cells:[["Nuevos",String(r.new_clients)],["Repitieron",String(r.returned_in_60d)],
+             ["Media 6m",(num(r.pct_6m_avg)===null?unk():nf1.format(num(r.pct_6m_avg))+" %")]] };
+  }));
 }
 function money0s(v){ return v===null? unk() : eur0.format(v); }
 
@@ -1682,14 +1751,16 @@ function renderAvisos(){
     : "Nada sin clasificar. Es la señal de que la voz sigue preguntando el tipo.";
 
   var K = D.cancel;
-  var thc = '<tr><th>Mes</th><th>Canceladas</th><th>No vino</th><th>Movidas</th><th>Cobrado igual</th></tr>';
   $("tblCanc").innerHTML = K.length
-    ? thc + K.slice().reverse().map(function(r){
+    ? glist(K.slice().reverse().map(function(r){
         /* charged_anyway is NULL when the month has no absence fee at all.
            Every row here has amount NOT NULL, so that is a known zero
            ("nothing was charged"), not an unknown: show 0, not "sin datos". */
-        return '<tr><td>'+mLabel(r.month)+'</td><td>'+r.cancelled+'</td><td>'+r.missed+'</td><td>'+
-          r.rescheduled+'</td><td>'+eur2.format(num(r.charged_anyway)||0)+'</td></tr>'; }).join("")
+        var n = (parseInt(r.cancelled,10)||0)+(parseInt(r.missed,10)||0)+(parseInt(r.rescheduled,10)||0);
+        return { title:mLabel(r.month), big:n+(n===1?" cita":" citas"),
+          cells:[["Canceladas",String(r.cancelled)],["No vino",String(r.missed)],["Movidas",String(r.rescheduled)],
+                 ["Cobrado igual",eur2.format(num(r.charged_anyway)||0)]] };
+      }))
     : '<p class="empty">Nada registrado.</p>';
   /* Split at the month of the first voice-flow entry. Before it, only
      'no vino' was written down (it came from the sheet); the voice flow
@@ -1860,14 +1931,8 @@ function placeThumbs(){ Array.prototype.forEach.call(document.querySelectorAll("
 /* Draws, from scratch and with their entrance animation, what lives in a
    view. Charts are measured in pixels, so a view that was hidden when its
    data arrived has to be drawn again once it is on screen. */
-function markWide(){
-  Array.prototype.forEach.call(document.querySelectorAll(".scroller"),function(s){
-    if(s.clientWidth) s.classList.toggle("wide", s.scrollWidth > s.clientWidth+2);
-  });
-}
 function enterView(name){
   var sec = document.querySelector('section[data-view="'+name+'"]'); if(!sec) return;
-  setTimeout(markWide,0);
   Array.prototype.forEach.call(sec.querySelectorAll(".chart"),function(el){ if(el._draw) el._draw(true); });
   if(name==="resumen"){ drawPace(); drawDonut(); scrollCalendar(); }
   if(name==="meses") drawSpark();
@@ -1928,7 +1993,7 @@ window.addEventListener("resize",function(){
     Array.prototype.forEach.call(sec.querySelectorAll(".chart"),function(el){ if(el._draw) el._draw(false); });
     if(curTab==="meses") drawSpark();
     if(curTab==="resumen") scrollCalendar();
-    placeThumbs(); markWide();
+    placeThumbs();
   },150);
 });
 
