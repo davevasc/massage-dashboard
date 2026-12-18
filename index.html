@@ -375,6 +375,9 @@ var STORE   = "msx.session";
        justo el cero engañoso que aquí no se enseña. */
 var FRONT_TIP  = "2022-09-01";
 var FRONT_TYPE = "2025-12-05";
+/* The voice flow (the only thing that writes cancelled / rescheduled) started
+   on 14/09/2026. */
+var FRONT_VOICE = "2026-09-14";
 
 /* ------------------------------ utils ------------------------------ */
 var eur0 = new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",maximumFractionDigits:0});
@@ -948,9 +951,15 @@ function renderRetention(){
     "Solo cohortes con 60 días cumplidos: "+(R.length-maduras.length)+" cohorte(s) todavía están a tiempo y no cuentan.";
 
   retChart(document.getElementById("cRet"), R);
+  /* Monthly sign-ups over the last 24 cohorts, measured, not typed: a
+     hand-written range goes stale the day a month falls out of the window. */
+  var altas = R.slice(-24).map(function(r){ return parseInt(r.new_clients,10); });
+  var rango = altas.length
+    ? "entre "+Math.min.apply(null,altas)+" y "+Math.max.apply(null,altas)+" clientes al mes en los últimos "+altas.length+" meses"
+    : "pocos clientes al mes";
   document.getElementById("nRet").innerHTML =
-    "La línea es la <strong>media móvil de 6 meses</strong>, que es lo único comparable: David da de alta entre 1 y 7 "+
-    "clientes al mes, así que una sola persona mueve el porcentaje mensual del 0 % al 100 %. Los puntos son el mes suelto; "+
+    "La línea es la <strong>media móvil de 6 meses</strong>, que es lo único comparable: David da de alta "+rango+
+    ", así que una sola persona mueve el porcentaje mensual del 0 % al 100 %. Los puntos son el mes suelto; "+
     "los huecos, cohortes inmaduras.";
 
   /* Cuánto vale que repitan: una sola vez frente a más de una. */
@@ -1029,15 +1038,24 @@ function renderAvisos(){
   var thc = '<tr><th>Mes</th><th>Canceladas</th><th>No vino</th><th>Movidas</th><th>Cobrado igual</th></tr>';
   document.getElementById("tblCanc").innerHTML = K.length
     ? thc + K.slice().reverse().map(function(r){
+        /* charged_anyway is NULL when the month has no absence fee at all.
+           Every row here has amount NOT NULL, so that is a known zero
+           ("nothing was charged"), not an unknown: show 0, not "sin datos". */
         return '<tr><td>'+mLabel(r.month)+'</td><td>'+r.cancelled+'</td><td>'+r.missed+'</td><td>'+
-          r.rescheduled+'</td><td>'+money2(num(r.charged_anyway))+'</td></tr>'; }).join("")
+          r.rescheduled+'</td><td>'+eur2.format(num(r.charged_anyway)||0)+'</td></tr>'; }).join("")
     : '<p class="empty">Nada registrado.</p>';
-  var tCanc = sumInt(K,"cancelled"), tResch = sumInt(K,"rescheduled"), tMiss = sumInt(K,"missed");
+  /* Split at the month of the first voice-flow entry. Before it, only
+     'no vino' was written down (it came from the sheet); the voice flow
+     registers all three. No sheet-era row falls in or after that month. */
+  var VOICE_MONTH = FRONT_VOICE.slice(0,7)+"-01";
+  var before = K.filter(function(r){ return r.month < VOICE_MONTH; });
+  var since  = K.filter(function(r){ return r.month >= VOICE_MONTH; });
   document.getElementById("nCanc").innerHTML =
-    "Los "+tMiss+" 'no vino' vienen de la hoja. Los ceros de <strong>canceladas</strong> ("+tCanc+
-    ") y <strong>movidas</strong> ("+tResch+") <strong>no significan que no pasara nunca</strong>: "+
-    "significan que no había donde apuntarlo. Solo el flujo por voz los registra, así que estas dos columnas "+
-    "cuentan desde el 14 de septiembre de 2026, no antes.";
+    "Antes del 14 de septiembre de 2026 solo se anotaba el 'no vino' ("+sumInt(before,"missed")+", de la hoja). "+
+    "Las <strong>canceladas</strong> y las <strong>movidas</strong> no se anotaban: su cero en esos meses "+
+    "<strong>no significa que no pasara nunca</strong>, significa que no había donde apuntarlo. "+
+    "Desde esa fecha las registra el flujo por voz (canceladas: "+sumInt(since,"cancelled")+
+    ", movidas: "+sumInt(since,"rescheduled")+", no vino: "+sumInt(since,"missed")+").";
 
   /* Lo que no se sabe, en un sitio y con su motivo. */
   var totalSes = sumInt(D.yearly,"massages");
