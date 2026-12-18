@@ -1022,8 +1022,8 @@ function renderAvisos(){
   document.getElementById("nUntyped").innerHTML = T.length
     ? "Sesiones desde 2025 que ocurrieron y no se clasificaron"+(T.length>15?", se enseñan 15 de "+T.length:"")+
       ". La mayoría son anteriores al 5 de diciembre de 2025, cuando aún no se preguntaba el tipo; "+
-      "si aparecen fechas <em>posteriores</em>, es que un skill ha dejado de preguntar."
-    : "Nada sin clasificar. Es la señal de que el skill sigue preguntando el tipo.";
+      "si aparecen fechas <em>posteriores</em>, es que la voz ha dejado de preguntar."
+    : "Nada sin clasificar. Es la señal de que la voz sigue preguntando el tipo.";
 
   var K = D.cancel;
   var thc = '<tr><th>Mes</th><th>Canceladas</th><th>No vino</th><th>Movidas</th><th>Cobrado igual</th></tr>';
@@ -1036,8 +1036,8 @@ function renderAvisos(){
   document.getElementById("nCanc").innerHTML =
     "Los "+tMiss+" 'no vino' vienen de la hoja. Los ceros de <strong>canceladas</strong> ("+tCanc+
     ") y <strong>movidas</strong> ("+tResch+") <strong>no significan que no pasara nunca</strong>: "+
-    "significan que no había donde apuntarlo. Solo el flujo nuevo los registra, así que estas dos columnas "+
-    "empiezan a contar desde que arranque, no antes.";
+    "significan que no había donde apuntarlo. Solo el flujo por voz los registra, así que estas dos columnas "+
+    "cuentan desde el 14 de septiembre de 2026, no antes.";
 
   /* Lo que no se sabe, en un sitio y con su motivo. */
   var totalSes = sumInt(D.yearly,"massages");
@@ -1045,7 +1045,7 @@ function renderAvisos(){
   document.getElementById("unknowns").innerHTML = '<div class="rowlist">'+
     row2("Propinas antes del 05/09/2022","iban sumadas dentro del importe y no hay forma de separarlas. El EUR/h de esos meses está algo inflado.")+
     row2("Tipo de masaje antes del 05/12/2025", nf0.format(totalSes-clasif)+" masajes sin clasificar. No se reparten ni se enseñan como categoría: son desconocidos.")+
-    row2("Cancelaciones y cambios de hora","nunca se anotaron. El cero de esas columnas es 'no había donde apuntarlo'.")+
+    row2("Cancelaciones y cambios de hora antes del 14/09/2026","no se anotaban. El cero de esas columnas es 'no había donde apuntarlo'.")+
     /* El 111 va fijo A PROPOSITO: son las horas deducidas el 19/09/2026, un hecho cerrado que no crece. */
     row2("Hora de las sesiones históricas","la de 111 masajes de 2019 a 2025 es <strong>aproximada</strong>: no se sabe la real, y se dedujo de las otras sesiones del cliente o de la hora típica de ese año. Están marcadas en la nota de cada sesión y no valen para estudiar a qué hora se dan los masajes.")+
     '</div>';
