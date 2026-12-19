@@ -708,14 +708,9 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
       <h1 class="large">Avisos</h1>
       <p class="subtitle">Lo que la semana ha dejado a medias y lo que no se sabe.</p>
       <div class="card glass">
-        <div class="cardhead"><h2>Sin cerrar <span class="pill" id="pUnres"></span></h2></div>
-        <div class="rowlist" id="unresList"></div>
-        <p class="note" id="nUnres"></p>
-      </div>
-      <div class="card glass">
-        <div class="cardhead"><h2>Sin pagar <span class="pill" id="pUnpaid"></span></h2></div>
-        <div class="rowlist" id="unpaidList"></div>
-        <p class="note" id="nUnpaid"></p>
+        <div class="cardhead"><h2>Pendiente <span class="pill" id="pPend"></span></h2></div>
+        <div class="rowlist" id="pendList"></div>
+        <p class="note" id="nPend"></p>
       </div>
       <div class="card glass">
         <div class="cardhead"><h2>Sin clasificar <span class="pill" id="pUntyped"></span></h2></div>
@@ -1324,12 +1319,9 @@ function renderMonthHero(){
   $("dAvg").textContent = prevN>0 ? capital(namePrev)+": "+eur0.format(prevInc/prevN) : "";
 
   /* A reminder of what the week left half done. */
-  var pend = D.unresolved.length+D.unpaid.length, ch = $("alertChip");
+  var pend = pendingRows().length, ch = $("alertChip");
   if(pend){
-    var parts = [];
-    if(D.unresolved.length) parts.push(D.unresolved.length+(D.unresolved.length===1?" cita sin cerrar":" citas sin cerrar"));
-    if(D.unpaid.length) parts.push(D.unpaid.length+" sin pagar");
-    ch.innerHTML = '<i class="dot2"></i><span>'+parts.join(" · ")+'</span><span class="go">Ver en Avisos '+CHEV+'</span>';
+    ch.innerHTML = '<i class="dot2"></i><span>'+pend+(pend===1?" pendiente":" pendientes")+'</span><span class="go">Ver en Avisos '+CHEV+'</span>';
     ch.classList.remove("hidden");
   } else ch.classList.add("hidden");
 }
@@ -1390,20 +1382,18 @@ function weekRange(a,b){
 function renderCalendar(){
   var today = new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
   var mon = addDays(today,-((today.getDay()+6)%7)), prevMon = addDays(mon,-7), sun = addDays(mon,6);
-  var todayIso = isoLocal(today), sunIso = isoLocal(sun), nowMin = hoy.getHours()*60+hoy.getMinutes();
+  var todayIso = isoLocal(today), sunIso = isoLocal(sun);
   var by = {}, later = [];
   D.income.forEach(function(r){ (by[r.date] = by[r.date]||[]).push(r); });
-  /* Past appointments nobody closed: "por cobrar". */
+  /* Appointments whose massage has ended and nobody closed: "por cobrar".
+     The view cuts at the END of the appointment, in Madrid time. */
   D.unresolved.forEach(function(r){
     if(r.date>=isoLocal(prevMon)) (by[r.date] = by[r.date]||[]).push({_pend:true,client_code:r.client_code,name:r.name,date:r.date,start_time:r.start_time,hours:r.hours});
   });
-  /* Booked from today on. One that already ended today and is still open is
-     "por cobrar" too; the clock decides, the view only lists. */
+  /* Booked and not ended yet (one in progress counts): the view decides, so
+     this tab and the Avisos tab never disagree. */
   D.upcoming.forEach(function(r){
-    var st = r.start_time ? String(r.start_time).split(":") : null;
-    /* The view's current_date is the server's (UTC): for an hour after Madrid midnight it still lists yesterday. */
-    var due = r.date<todayIso || r.date===todayIso && st && (parseInt(st[0],10)*60+parseInt(st[1],10)+Math.round((num(r.hours)||0)*60) <= nowMin);
-    var chip = {_pend:true,_up:!due,client_code:r.client_code,name:r.name,date:r.date,start_time:r.start_time,hours:r.hours,massage_type:r.massage_type};
+    var chip = {_pend:true,_up:true,client_code:r.client_code,name:r.name,date:r.date,start_time:r.start_time,hours:r.hours,massage_type:r.massage_type};
     if(r.date>sunIso) later.push(chip); else (by[r.date] = by[r.date]||[]).push(chip);
   });
   Object.keys(by).forEach(function(k){
@@ -1777,30 +1767,34 @@ function money0s(v){ return v===null? unk() : eur0.format(v); }
 function emptyRow(msg){
   return '<div class="row"><span class="ico g">'+TICK+'</span><p class="empty">'+msg+'</p></div>';
 }
+/* One list of everything that is finished and not collected: appointments
+   still booked whose end has passed (v_unresolved) and sessions noted as
+   unpaid (v_unpaid). Oldest first. */
+function pendingRows(){
+  var rows = D.unresolved.map(function(r){
+    return {client_code:r.client_code,name:r.name,date:r.date,start_time:r.start_time,hours:r.hours,reason:"sin cobrar",amount:null};
+  }).concat(D.unpaid.map(function(r){
+    return {client_code:r.client_code,name:r.name,date:r.date,start_time:null,hours:r.hours,reason:"sin pagar",amount:num(r.amount)};
+  }));
+  rows.sort(function(a,b){
+    return a.date<b.date ? -1 : a.date>b.date ? 1 :
+      String(a.start_time||"99:99").localeCompare(String(b.start_time||"99:99"));
+  });
+  return rows;
+}
 function renderAvisos(){
-  var U = D.unresolved;
-  $("pUnres").textContent = U.length;
-  $("pUnres").className = "pill"+(U.length?" b":" g");
-  $("unresList").innerHTML = U.length
+  var U = pendingRows();
+  $("pPend").textContent = U.length;
+  $("pPend").className = "pill"+(U.length?" b":" g");
+  $("pendList").innerHTML = U.length
     ? U.map(function(r){
+        var why = r.reason+(r.amount>0 ? " &middot; "+eur0.format(r.amount) : "");
         return '<button class="row" data-client="'+r.client_code+'"><span class="ico w">'+CLOCK+'</span><div class="body"><div class="nm">'+esc(r.name)+'</div><div class="meta">'+fullDate(r.date)+
           (r.start_time?" &middot; "+String(r.start_time).slice(0,5):"")+' &middot; '+nf1.format(num(r.hours))+' h</div></div>'+
-          '<div class="amt">pendiente</div>'+CHEV+'</button>'; }).join("")
-    : emptyRow("Ninguna. Todas las citas pasadas están cerradas.");
-  $("nUnres").textContent =
-    "Citas que ya pasaron y siguen en 'pendiente'. Es lo que alimenta el aviso de los domingos.";
-
-  var P = D.unpaid;
-  $("pUnpaid").textContent = P.length;
-  $("pUnpaid").className = "pill"+(P.length?" b":" g");
-  $("unpaidList").innerHTML = P.length
-    ? P.map(function(r){
-        return '<button class="row" data-client="'+r.client_code+'">'+avatar(r.client_code,r.name)+'<div class="body"><div class="nm">'+esc(r.name)+'</div><div class="meta">'+fullDate(r.date)+
-          ' &middot; '+nf1.format(num(r.hours))+' h</div></div><div class="amt">'+eur0.format(num(r.amount))+'</div>'+CHEV+'</button>';
-      }).join("")
-    : emptyRow("Ninguna.");
-  $("nUnpaid").textContent =
-    "Masajes dados y no pagados. Esta lista es pequeña a propósito: si crece, está diciendo algo.";
+          '<div class="amt">'+why+'</div>'+CHEV+'</button>'; }).join("")
+    : emptyRow("Nada pendiente. Todos los masajes terminados están cobrados.");
+  $("nPend").textContent =
+    "Masajes que ya terminaron y no están cobrados. «Sin cobrar»: la cita sigue reservada y ya pasó su hora de fin; sale en cuanto termina, sin esperar al día siguiente. «Sin pagar»: el masaje se dio y se apuntó como no pagado. También alimenta el aviso de los domingos.";
 
   var T = D.untyped;
   $("pUntyped").textContent = T.length;
@@ -1857,7 +1851,8 @@ function renderAvisos(){
 
   renderChecks();
 
-  var pend = U.length+P.length, bd = $("avBadge");
+  /* Red badge on the Avisos tab: how many pending (finished, not collected). */
+  var pend = pendingRows().length, bd = $("avBadge");
   bd.textContent = pend; bd.classList.toggle("hidden", !pend);
 }
 function row2(a,b){
@@ -2096,12 +2091,13 @@ function renderAll(){
   renderResumen(); renderMonths(); renderTotals(); renderClients(); renderRetention(); renderAvisos();
   gtSync();
 }
-var busy = false;
+var busy = false, lastLoad = 0;
 function loadAndRender(first){
   if(busy) return; busy = true;
   var rb = $("refresh"); rb.classList.add("spin");
   $("loadErr").classList.add("hidden");
   loadAll().then(function(){
+    lastLoad = Date.now();
     renderAll();
     $("loading").classList.add("hidden");
     $("views").classList.remove("hidden");
@@ -2131,6 +2127,13 @@ function showLogin(msg){
   if(msg){ e.textContent = msg; e.classList.remove("hidden"); } else e.classList.add("hidden");
 }
 $("refresh").addEventListener("click",function(){ loadAndRender(false); });
+/* The iPhone keeps the page suspended between uses. Coming back after a
+   couple of minutes, reload the views: an appointment that ended meanwhile
+   has to show up in Avisos without pressing the button. */
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="visible" && S && S.access_token &&
+     !$("app").classList.contains("hidden") && Date.now()-lastLoad>120000) loadAndRender(false);
+});
 
 $("loginForm").addEventListener("submit",function(ev){
   ev.preventDefault();
