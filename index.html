@@ -369,8 +369,11 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
 .tabbar button:active{transform:scale(.92)}
 .tabbar button[aria-current="true"]{color:var(--accent)}
 .tabbar svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tabbar .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;
-  font-size:11px;line-height:18px;font-weight:700;text-align:center;box-shadow:0 0 0 2px var(--bg0)}
+.tabbar .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;color:#fff;
+  background:radial-gradient(120% 120% at 28% 12%,rgba(255,255,255,.55),rgba(255,255,255,0) 58%),linear-gradient(180deg,rgba(255,96,86,.94),rgba(233,36,28,.9));
+  -webkit-backdrop-filter:blur(8px) saturate(170%);backdrop-filter:blur(8px) saturate(170%);
+  font-size:11px;line-height:18px;font-weight:600;text-align:center;text-shadow:0 1px 1px rgba(120,0,0,.35);
+  box-shadow:0 3px 8px rgba(255,59,48,.45)}
 
 /* ---------- bottom sheet ---------- */
 .sbk{position:fixed;inset:0;z-index:80;background:rgba(5,8,20,.42);opacity:0;pointer-events:none;transition:opacity .3s;
@@ -727,7 +730,7 @@ code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.92em;backgrou
         <div id="unknowns"></div>
       </div>
       <div class="card glass">
-        <div class="cardhead"><h2>Comprobación</h2></div>
+        <div class="cardhead"><h2>Comprobación <span class="pill b hidden" id="pChecks"></span></h2></div>
         <div id="checks"></div>
         <p class="note" id="nChecks"></p>
       </div>
@@ -1798,7 +1801,8 @@ function renderAvisos(){
 
   var T = D.untyped;
   $("pUntyped").textContent = T.length;
-  $("pUntyped").className = "pill"+(T.length?" w":" g");
+  var oldUntyped = T.filter(function(r){ return r.date<FRONT_TYPE; }).length, newUn = T.length-oldUntyped;
+  $("pUntyped").className = "pill"+(newUn?" w":"");
   $("untypedList").innerHTML = T.length
     ? T.slice(0,15).map(function(r){
         return '<button class="row" data-client="'+r.client_code+'">'+avatar(r.client_code,r.name)+'<div class="body"><div class="nm">'+esc(r.name)+'</div><div class="meta">'+fullDate(r.date)+
@@ -1806,9 +1810,9 @@ function renderAvisos(){
       }).join("")
     : emptyRow("Ninguna desde 2025.");
   $("nUntyped").innerHTML = T.length
-    ? "Sesiones desde 2025 que ocurrieron y no se clasificaron"+(T.length>15?", se enseñan 15 de "+T.length:"")+
-      ". La mayoría son anteriores al 5 de diciembre de 2025, cuando aún no se preguntaba el tipo; "+
-      "si aparecen fechas <em>posteriores</em>, es que la voz ha dejado de preguntar."
+    ? "Masajes de 2025 sin tipo (deportivo o relajante)"+(T.length>15?"; se enseñan 15 de "+T.length:"")+". "+
+      (oldUntyped ? oldUntyped+" son anteriores al 5 de diciembre de 2025, cuando aún no se preguntaba el tipo: ya no se puede saber y no hay nada que hacer. " : "")+
+      (newUn ? "<strong>"+newUn+" son posteriores: la voz ha dejado de preguntar el tipo.</strong>" : "Ninguno es posterior: la voz sigue preguntando el tipo.")
     : "Nada sin clasificar. Es la señal de que la voz sigue preguntando el tipo.";
 
   var K = D.cancel;
@@ -1849,10 +1853,14 @@ function renderAvisos(){
     row2("Hora de las sesiones históricas","la de 111 masajes de 2019 a 2025 es <strong>aproximada</strong>: no se sabe la real, y se dedujo de las otras sesiones del cliente o de la hora típica de ese año. Están marcadas en la nota de cada sesión y no valen para estudiar a qué hora se dan los masajes.")+
     '</div>';
 
-  renderChecks();
+  var badChecks = renderChecks();
 
-  /* Red badge on the Avisos tab: how many pending (finished, not collected). */
-  var pend = pendingRows().length, bd = $("avBadge");
+  /* Red badge on the Avisos tab: everything that needs David's attention.
+     Pending (finished, not collected) + checks that fail + sessions without
+     a type from the day the voice flow started asking for it (the 135 older
+     ones can no longer be known: they are explained in their card, not counted). */
+  var newUntyped = D.untyped.filter(function(r){ return r.date>=FRONT_TYPE; }).length;
+  var pend = pendingRows().length+badChecks+newUntyped, bd = $("avBadge");
   bd.textContent = pend; bd.classList.toggle("hidden", !pend);
 }
 function row2(a,b){
@@ -1886,11 +1894,13 @@ function renderChecks(){
       '<span>'+c[0]+'</span><span class="st">'+(ok?"cuadra":"NO CUADRA: "+c[3].format(a)+" vs "+c[3].format(b))+'</span></div>';
   }).join("");
   $("checks").innerHTML = html;
+  $("pChecks").textContent = bad; $("pChecks").classList.toggle("hidden", !bad);
   $("nChecks").innerHTML = bad
     ? '<span style="color:var(--bad)"><strong>'+bad+' comprobación(es) fallan.</strong> Alguna vista agrega mal: '+
       'no te fies de las cifras de arriba hasta arreglarlo.</span>'
     : 'Las '+cmp.length+' cuadran. Se recalculan en cada carga desde las vistas, así que esto no caduca. '+
       'Contra <code>data/backup/manifest.txt</code> se comprueba con <code>scripts/check_dashboard.sh</code>.';
+  return bad;
 }
 
 /* ------------------------- ficha del cliente ------------------------ */
