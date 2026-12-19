@@ -773,9 +773,12 @@ var STORE   = "msx.session";
 /* Fronteras de lo desconocido. Cada una es una fecha medida contra la
    base de datos, no una redondeada al año:
      - la primera propina desglosada es del 05/09/2022;
-     - la primera sesión clasificada es del 05/12/2025. Cortar por enero
-       de 2025 presentaria once meses como clasificados y a cero, que es
-       justo el cero engañoso que aquí no se enseña. */
+     - la primera sesión con el tipo confirmado al cobrar es del 05/12/2025.
+       Cortar por enero de 2025 presentaria once meses como clasificados y a
+       cero, que es justo el cero engañoso que aquí no se enseña. Las sesiones
+       con tipo anteriores a esa fecha son el tipo habitual que David asignó a
+       mano a algunos clientes (19/12/2026): cuentan como clasificadas, pero
+       no están confirmadas. */
 var FRONT_TIP  = "2022-09-01";
 var FRONT_TYPE = "2025-12-05";
 /* The voice flow (the only thing that writes cancelled / rescheduled) started
@@ -1477,7 +1480,8 @@ function renderResumen(){
   }
   $("nType").innerHTML =
     "Sobre "+tot+" masajes clasificados de "+nf0.format(totalSesiones)+". Los otros "+nf0.format(sinTipo)+
-    " son <strong>desconocidos, no sin tipo</strong>: la primera sesión clasificada es del 5 de diciembre de 2025. "+
+    " son <strong>desconocidos, no sin tipo</strong>: hasta el 5 de diciembre de 2025 no se preguntaba el tipo. "+
+    "Los clasificados de antes de esa fecha son el tipo habitual que David asignó a mano a algunos clientes: no están confirmados al cobrar. "+
     "El porcentaje de arriba es sobre los "+tot+", nunca sobre el total.";
 }
 
@@ -1816,7 +1820,7 @@ function renderAvisos(){
     : emptyRow("Ninguna desde 2025.");
   $("nUntyped").innerHTML = T.length
     ? "Masajes de 2025 sin tipo (deportivo o relajante)"+(T.length>15?"; se enseñan 15 de "+T.length:"")+". "+
-      (oldUntyped ? oldUntyped+" son anteriores al 5 de diciembre de 2025, cuando aún no se preguntaba el tipo: ya no se puede saber y no hay nada que hacer. " : "")+
+      (oldUntyped ? oldUntyped+" son anteriores al 5 de diciembre de 2025, cuando aún no se preguntaba el tipo: el cobro ya no lo puede confirmar, sólo se clasifican a mano. " : "")+
       (newUn ? "<strong>"+newUn+" son posteriores: la voz ha dejado de preguntar el tipo.</strong>" : "Ninguno es posterior: la voz sigue preguntando el tipo.")
     : "Nada sin clasificar. Es la señal de que la voz sigue preguntando el tipo.";
 
@@ -1852,7 +1856,7 @@ function renderAvisos(){
   var clasif = sumInt(D.byType,"massages");
   $("unknowns").innerHTML = '<div class="rowlist">'+
     row2("Propinas antes del 05/09/2022","iban sumadas dentro del importe y no hay forma de separarlas. El EUR/h de esos meses está algo inflado.")+
-    row2("Tipo de masaje antes del 05/12/2025", nf0.format(totalSes-clasif)+" masajes sin clasificar. No se reparten ni se enseñan como categoría: son desconocidos.")+
+    row2("Tipo de masaje antes del 05/12/2025", nf0.format(totalSes-clasif)+" masajes sin clasificar. No se reparten ni se enseñan como categoría: son desconocidos. Los que David clasificó a mano, por lo que suele pedir cada cliente, sí cuentan como clasificados, pero no están confirmados al cobrar.")+
     row2("Cancelaciones y cambios de hora antes del 14/09/2026","no se anotaban. El cero de esas columnas es 'no había donde apuntarlo'.")+
     /* El 111 va fijo A PROPOSITO: son las horas deducidas el 19/09/2026, un hecho cerrado que no crece. */
     row2("Hora de las sesiones históricas","la de 111 masajes de 2019 a 2025 es <strong>aproximada</strong>: no se sabe la real, y se dedujo de las otras sesiones del cliente o de la hora típica de ese año. Están marcadas en la nota de cada sesión y no valen para estudiar a qué hora se dan los masajes.")+
@@ -1862,8 +1866,8 @@ function renderAvisos(){
 
   /* Red badge on the Avisos tab: everything that needs David's attention.
      Pending (finished, not collected) + checks that fail + sessions without
-     a type from the day the voice flow started asking for it (the 135 older
-     ones can no longer be known: they are explained in their card, not counted). */
+     a type from the day the voice flow started asking for it (the older ones
+     can only be classified by hand: they are explained in their card, not counted). */
   var newUntyped = D.untyped.filter(function(r){ return r.date>=FRONT_TYPE; }).length;
   var pend = pendingRows().length+badChecks+newUntyped, bd = $("avBadge");
   bd.textContent = pend; bd.classList.toggle("hidden", !pend);
